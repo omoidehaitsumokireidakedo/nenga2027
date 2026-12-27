@@ -1,0 +1,982 @@
+:root {
+  --red: #c8102e;
+  --red-dark: #7d0a1c;
+  --gold: #d4a017;
+  --cream: #fff8e7;
+  --ink: #2b1d14;
+  --brown: #8b5e34;
+  --cell-closed: #e9c46a;
+  --cell-closed-dark: #c9a14a;
+  --cell-open: #fdf3dc;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  /* 下に引っ張って再読み込み、を防ぐ */
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255,255,255,.15) 0 8%, transparent 9%),
+    radial-gradient(circle at 85% 30%, rgba(255,255,255,.12) 0 6%, transparent 7%),
+    var(--red);
+  background-attachment: fixed;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.screen {
+  display: none;
+  width: 100%;
+  max-width: 480px;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  flex-direction: column;
+  align-items: center;
+}
+.screen.active { display: flex; }
+
+@keyframes hop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes rise {
+  from { transform: translateY(40px) scale(.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+@keyframes popText {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  80% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -80%) scale(1); }
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: bold;
+  border: none;
+  border-radius: 999px;
+  padding: 14px 28px;
+  cursor: pointer;
+  min-height: 48px;
+}
+.btn:active { transform: translateY(2px); }
+.btn:disabled { opacity: .45; }
+.btn.primary { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--red-dark); }
+.btn.ghost { background: transparent; color: var(--cream); border: 2px solid var(--cream); }
+.card .btn.ghost { color: var(--red); border-color: var(--red); }
+.btn.big { font-size: 1.4rem; padding: 16px 56px; }
+.game-root .btn.primary { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #8a6a10; }
+
+.controls {
+  margin-top: 14px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ---------- スタート ---------- */
+.title-box {
+  margin-top: 5vh;
+  background: var(--cream);
+  border: 4px solid var(--gold);
+  border-radius: 20px;
+  padding: 28px 20px;
+  text-align: center;
+  width: 100%;
+  box-shadow: 0 8px 0 rgba(0,0,0,.2);
+}
+.sub { margin: 0; color: var(--red); font-weight: bold; letter-spacing: .2em; }
+h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
+.sheep { font-size: 4rem; margin: 8px 0; animation: hop 1s ease-in-out infinite; }
+.desc { line-height: 1.8; }
+.note { font-size: .8rem; color: #7a5a3a; line-height: 1.6; margin-bottom: 0; }
+
+/* ---------- マップ ---------- */
+.map-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--cream);
+}
+.map-head h2 { margin: 6px 0; font-size: 1.3rem; }
+.icon-btn {
+  background: rgba(255,255,255,.18);
+  border: none;
+  border-radius: 999px;
+  width: 44px;
+  height: 44px;
+  font-size: 1.3rem;
+}
+.progress-text { color: var(--cream); margin: 0 0 12px; width: 100%; font-weight: bold; }
+
+.stage-list { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--cream);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  padding: 12px 64px 12px 12px;
+  font: inherit;
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(0,0,0,.2);
+}
+.stage:active { transform: translateY(2px); }
+.stage-icon { font-size: 2rem; width: 48px; text-align: center; flex-shrink: 0; }
+.stage-body { display: flex; flex-direction: column; gap: 2px; }
+.stage-no { font-size: .75rem; color: var(--red); font-weight: bold; }
+.stage-name { font-size: 1.1rem; font-weight: bold; }
+.stage-desc { font-size: .8rem; color: #7a5a3a; }
+.stamp {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin-top: -23px;
+  border: 3px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  background: rgba(200,16,46,.06);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 1.3rem;
+  font-weight: bold;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-15deg);
+}
+.stage.cleared .stamp { display: flex; }
+
+.letter-btn {
+  margin-top: 16px;
+  width: 100%;
+  padding: 16px;
+  border-radius: 16px;
+  border: 3px dashed rgba(255,255,255,.45);
+  background: var(--red-dark);
+  color: rgba(255,255,255,.75);
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: bold;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.letter-btn small { font-size: .85rem; font-weight: normal; }
+.letter-btn.ready {
+  background: var(--gold);
+  color: var(--ink);
+  border: 3px solid var(--cream);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.link-btn {
+  margin-top: 24px;
+  background: none;
+  border: none;
+  color: var(--cream);
+  opacity: .7;
+  text-decoration: underline;
+  font: inherit;
+  font-size: .85rem;
+}
+
+/* ---------- ゲーム共通 ---------- */
+.game-head { width: 100%; display: flex; align-items: center; gap: 8px; color: var(--cream); }
+.game-head h2 { flex: 1; margin: 0; font-size: 1.25rem; text-align: center; }
+.back-btn {
+  background: rgba(255,255,255,.18);
+  color: var(--cream);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: .9rem;
+  min-height: 40px;
+  min-width: 84px;
+}
+.head-spacer { width: 84px; }
+.help {
+  color: #fff;
+  /* 丸ゴシックは Windows で細く見えるので、太めのゴシックにする */
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: .03em;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  margin: 8px 0 10px;
+  width: 100%;
+  white-space: pre-line;
+}
+.game-root { width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+.hud {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--cream);
+  border: 3px solid var(--gold);
+  border-radius: 14px;
+  padding: 6px 14px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+  min-height: 48px;
+}
+.hud > div { min-width: 70px; }
+.hud .hud-right { text-align: right; }
+.hud-face { font-size: 1.8rem; text-align: center; }
+
+/* ---------- 福笑い ---------- */
+.fw-msg { color: var(--cream); font-weight: bold; margin: 0 0 8px; min-height: 1.6em; text-align: center; line-height: 1.5; }
+.fw-msg b { font-size: 1.4rem; color: #ffe08a; }
+.fw-msg small { font-weight: normal; opacity: .85; }
+.fw-area {
+  position: relative;
+  width: 100%;
+  /* 盤面全体（パーツ置き場まで）が1画面に収まる幅にする。260px は見出し・説明・ボタンの高さ */
+  max-width: min(420px, calc((100dvh - 260px) / 1.45));
+  background: var(--cream);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: none;
+}
+.fw-face { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; display: block; pointer-events: none; }
+.fw-tray {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(45deg, #f3e2b8 0 10px, #efd9a6 10px 20px);
+  border-top: 2px dashed var(--gold);
+}
+.fw-part {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  transition: transform .15s, opacity .3s;
+  z-index: 10;
+  touch-action: none;
+  cursor: grab;
+}
+.fw-part.in-tray { transform: translate(-50%, -50%) scale(.65); }
+.fw-part img { width: 100%; height: auto; display: block; pointer-events: none; }
+.fw-part.dragging { filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+.fw-part.hide { opacity: 0 !important; }
+
+/* ---------- だるま落とし（重箱） ---------- */
+.dr-stage {
+  --bh: clamp(22px, 4.1dvh, 34px); /* 重箱1段の高さ */
+  position: relative;
+  width: 100%;
+  height: calc(var(--bh) * (var(--boxes) + 3.2) + 68px); /* 重箱 + 早坂(3.2段分) + 吹き出しと地面 */
+  background: linear-gradient(#6ec3f0, #cfe9f7 70%, #fff3dc);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.dr-sky { position: absolute; left: 0; right: 0; top: 0; height: 200%; transition: transform .6s ease-out; pointer-events: none; }
+.dr-cloud { position: absolute; font-size: 1.9rem; opacity: .9; }
+.dr-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20px;
+  background: linear-gradient(#7cb342 0 5px, #8b5e34 5px);
+}
+.dr-stack {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  width: 60%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 100%;
+}
+.dr-stack.wobble { animation: wobble .5s; }
+@keyframes wobble {
+  0%, 100% { transform: translateX(-50%) rotate(0); }
+  25% { transform: translateX(-50%) rotate(-5deg); }
+  75% { transform: translateX(-50%) rotate(5deg); }
+}
+
+/* てっぺんの人（いまはだるま） */
+.dr-hero { position: relative; transition: transform 1s ease-in; transform-origin: 50% 100%; }
+.dr-hero-img { display: block; height: calc(var(--bh) * 3.2); width: auto; pointer-events: none; }
+.dr-hero-img.flip { transform: scaleX(-1); }
+.dr-hero.bounce { animation: heroBounce .45s; }
+@keyframes heroBounce {
+  0% { transform: translateY(-14px); }
+  60% { transform: translateY(2px) scaleY(.92); }
+  100% { transform: none; }
+}
+.dr-hero.land { animation: land .4s; }
+@keyframes land {
+  0% { transform: scaleY(1); }
+  40% { transform: scaleY(.85) scaleX(1.08); }
+  100% { transform: scaleY(1); }
+}
+.dr-hero.fall { transform: translate(170px, 320px) rotate(560deg); }
+.dr-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) scale(0);
+  background: #fff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 4px 10px;
+  font-weight: bold;
+  font-size: .95rem;
+  white-space: nowrap;
+  z-index: 15;
+}
+.dr-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--ink);
+}
+.dr-bubble.show { animation: bubble .25s cubic-bezier(.3,1.6,.5,1) forwards; }
+@keyframes bubble { to { transform: translateX(-50%) scale(1); } }
+
+/* 重箱 */
+.jb-box {
+  position: relative;
+  width: 100%;
+  height: var(--bh);
+  border-radius: 3px;
+  border-top: 2px solid #e8c252;
+  border-bottom: 2px solid #8a6a10;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,.18), inset 0 -4px 0 rgba(0,0,0,.35), 0 1px 0 rgba(0,0,0,.25);
+  transition: transform .4s ease-in, opacity .4s, height .2s ease .15s, border-width .2s ease .15s;
+}
+.jb-box.kuro { background-color: #1d1612; }
+.jb-box.shu { background-color: #b3261e; }
+.jb-box::before {
+  content: "";
+  position: absolute;
+  inset: 4px 6px;
+  border: 1px solid rgba(232,194,82,.85);
+  border-radius: 2px;
+  opacity: .55;
+}
+.jb-shippo::before {
+  background:
+    radial-gradient(circle, transparent 52%, #e8c252 55%, transparent 62%) 0 0 / 14px 14px,
+    radial-gradient(circle, transparent 52%, #e8c252 55%, transparent 62%) 7px 7px / 14px 14px;
+}
+.jb-asanoha::before {
+  background:
+    repeating-linear-gradient(60deg, transparent 0 7px, #e8c252 7px 8px),
+    repeating-linear-gradient(-60deg, transparent 0 7px, #e8c252 7px 8px),
+    repeating-linear-gradient(0deg, transparent 0 7px, #e8c252 7px 8px);
+}
+.jb-seigaiha::before {
+  background:
+    radial-gradient(circle at 50% 100%, transparent 20%, #e8c252 22% 27%, transparent 29% 40%, #e8c252 42% 47%, transparent 49%) 0 0 / 18px 9px,
+    radial-gradient(circle at 50% 100%, transparent 20%, #e8c252 22% 27%, transparent 29% 40%, #e8c252 42% 47%, transparent 49%) 9px 4.5px / 18px 9px;
+}
+.jb-kikko::before {
+  background:
+    repeating-linear-gradient(30deg, transparent 0 8px, #e8c252 8px 9px),
+    repeating-linear-gradient(150deg, transparent 0 8px, #e8c252 8px 9px);
+}
+.jb-mon {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--bh) - 8px);
+  height: calc(var(--bh) - 8px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #e8c252;
+  color: #7d0a1c;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: bold;
+  font-size: calc(var(--bh) * .45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.25);
+}
+.jb-box.fly { transform: translateX(175%) rotate(25deg); opacity: 0; height: 0; border-width: 0; }
+.jb-osechi {
+  position: absolute;
+  font-size: 1.2rem;
+  pointer-events: none;
+  z-index: 12;
+  animation: osechi 1s ease-in forwards;
+}
+@keyframes osechi {
+  35% { transform: translate(calc(var(--dx) * .5), var(--dy)) rotate(calc(var(--r) * .4)); }
+  100% { transform: translate(var(--dx), 240px) rotate(var(--r)); opacity: 0; }
+}
+
+/* クリア時の全身 */
+.dr-bigwin {
+  position: fixed;
+  inset: 0;
+  z-index: 150; /* クリア画面(100)より上、クラッカー(200)より下 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 55%, #ffe08a 0, #f4a261 35%, var(--red) 75%);
+  animation: fadeIn .3s ease-out;
+}
+.dr-bigwin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(rgba(255,255,255,.22) 0 10deg, transparent 10deg 20deg);
+  animation: rays 12s linear infinite;
+}
+.dr-bigwin img {
+  position: relative;
+  height: 86dvh;
+  max-width: 96vw;
+  object-fit: contain;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,.35));
+  animation: bigwinPop .7s cubic-bezier(.3,1.5,.5,1) both;
+}
+.dr-bigwin-text {
+  position: absolute;
+  top: max(4dvh, env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 2px var(--red);
+  text-shadow: 0 4px 0 var(--red-dark);
+  z-index: 1;
+  animation: bigwinPop .6s cubic-bezier(.3,1.8,.5,1) .25s both;
+}
+.dr-bigwin.out { animation: fadeOut .4s forwards; }
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes rays { to { transform: rotate(360deg); } }
+@keyframes bigwinPop {
+  from { transform: translateY(30%) scale(.4); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.dr-hammer {
+  position: absolute;
+  left: 3%;
+  bottom: 16px;
+  font-size: 2.3rem;
+  transform: rotate(-30deg);
+  transform-origin: 70% 90%;
+  z-index: 5;
+}
+.dr-hammer.swing { animation: swing .25s; }
+@keyframes swing {
+  0% { transform: rotate(-30deg); }
+  40% { transform: rotate(35deg) translateX(10px); }
+  100% { transform: rotate(-30deg); }
+}
+.dr-pop, .hn-pop {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--red);
+  text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+.dr-pop.show, .hn-pop.show { animation: popText .9s forwards; }
+.dr-gauge {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  margin-top: 12px;
+  background: #fde9d9;
+  border: 3px solid var(--gold);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.dr-zone { position: absolute; top: 0; bottom: 0; background: #2a9d8f; transition: left .2s, width .2s; }
+.dr-perfect { position: absolute; top: 0; bottom: 0; left: 32.5%; right: 32.5%; background: #8ee6d6; }
+.dr-needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  margin-left: -3px;
+  background: var(--ink);
+  border-radius: 3px;
+  z-index: 2;
+}
+
+/* ---------- 羽根つき ---------- */
+.hn-hud { font-size: 1rem; }
+.hn-side { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hn-side span:not(.hn-avatar):not(.hn-avatar-ink) { color: var(--red); letter-spacing: .1em; }
+.hn-side.right { justify-content: flex-end; }
+.hn-avatar {
+  position: relative;
+  width: 36px;
+  height: 42px;
+  flex-shrink: 0;
+}
+.hn-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.hn-avatar-ink, .hn-face-ink { position: absolute; inset: 0; pointer-events: none; }
+.hn-avatar.hit { animation: shake .4s; }
+@keyframes shake {
+  25% { transform: translateX(-4px) rotate(-8deg); }
+  75% { transform: translateX(4px) rotate(8deg); }
+}
+.ink { position: absolute; height: auto; opacity: .88; overflow: visible; animation: inkIn .3s ease-out; }
+.ink path { fill: none; stroke: #111; stroke-width: 6; stroke-linecap: round; }
+@keyframes inkIn { from { transform: scale(2); opacity: 0; } }
+
+/* 試合の最後：早坂を画面いっぱいに（だるま落としの .dr-bigwin を流用） */
+.hn-big-body {
+  position: relative;
+  height: 86dvh;
+  max-width: 96vw;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 8px 16px rgba(0,0,0,.35));
+  animation: bigwinPop .7s cubic-bezier(.3,1.5,.5,1) both;
+}
+.hn-big-body img { height: 100%; width: auto; max-width: 96vw; object-fit: contain; display: block; animation: none; filter: none; }
+.hn-big .hn-face-ink { position: absolute; }
+.hn-big .ink { animation: none; }
+.dr-bigwin.gloat { background: radial-gradient(circle at 50% 55%, #b39ddb 0, #5e35b1 40%, #1a1033 80%); }
+.dr-bigwin.gloat .dr-bigwin-text { -webkit-text-stroke-color: #1a1033; text-shadow: 0 4px 0 #000; }
+
+/* 墨ぬりのアップ */
+.hn-closeup {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(255,248,231,.97) 35%, rgba(43,29,20,.75));
+  animation: fadeIn .2s ease-out;
+}
+.hn-closeup.out { animation: fadeOut .4s forwards; }
+.hn-closeup-face {
+  position: relative;
+  height: 62%;
+  aspect-ratio: 409 / 480;
+  animation: closeupIn .35s cubic-bezier(.3,1.5,.5,1);
+}
+.hn-closeup-face img { width: 100%; height: 100%; display: block; }
+.hn-closeup-ink { position: absolute; inset: 0; }
+.hn-closeup-ink .ink { animation: none; opacity: .92; }
+.hn-closeup-ink .ink path { stroke-width: 5; }
+/* 描き始める前は線を消しておく（長さ 0 でも丸い線端が黒い点として見えてしまうため） */
+.ink.draw path { stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0; animation: draw 1.3s linear .5s both; } /* 時間は JS で上書き */
+@keyframes draw {
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  3% { opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes closeupIn { from { transform: scale(.3) rotate(-10deg); opacity: 0; } }
+.hn-brush {
+  position: absolute;
+  left: var(--bx);
+  top: var(--by);
+  font-size: 2.8rem;
+  margin: -2.2rem 0 0 -.4rem; /* 筆先がぬる場所に来るように */
+  pointer-events: none;
+  animation: brush 1.3s ease-in-out .5s both; /* 時間は JS で上書き */
+}
+@keyframes brush {
+  0% { transform: translate(0, 0) rotate(-10deg); opacity: 1; }
+  45% { transform: translate(var(--dx), var(--dy)) rotate(10deg); }
+  55% { transform: translate(var(--dx), 0) rotate(-5deg); }
+  100% { transform: translate(0, var(--dy)) rotate(5deg); opacity: 1; }
+}
+
+
+.hn-court {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, calc(100dvh - 300px), 520px);
+  background:
+    linear-gradient(transparent 49.5%, rgba(139,94,52,.35) 49.5% 50.5%, transparent 50.5%),
+    linear-gradient(#ffe8d6, #fff8e7);
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: none;
+}
+.hn-opp {
+  position: absolute;
+  top: 1%;
+  height: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.hn-opp-body { position: relative; height: 100%; }
+.hn-opp-body img { height: 100%; width: auto; display: block; pointer-events: none; }
+.hn-opp-body.flip { transform: scaleX(-1); }
+.hn-opp-paddle {
+  position: absolute;
+  height: 32%; /* 早坂の身長に対する羽子板の長さ */
+  width: auto;
+  transform-origin: 50% 92%; /* 握っている位置（持ち手の下の方）を中心に回す */
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.25));
+}
+.hn-face-ink { inset: auto; }
+.hn-bubble {
+  position: absolute;
+  left: 85%;
+  top: 4%;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-weight: bold;
+  font-size: .9rem;
+  white-space: nowrap;
+  transform: scale(0);
+  transform-origin: 0 100%;
+  z-index: 4;
+}
+.hn-bubble.left { left: auto; right: 85%; transform-origin: 100% 100%; }
+.hn-bubble.show { animation: hnBubble .25s cubic-bezier(.3,1.6,.5,1) forwards; }
+@keyframes hnBubble { to { transform: scale(1); } }
+.hn-shuttle {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 194 / 200;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+}
+.hn-shuttle img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 3px rgba(0,0,0,.25)); }
+/* 羽子板：要素の幅が「当たる範囲」。画像は板の部分（左 69%）がその範囲に重なるように置く */
+.hn-paddle {
+  position: absolute;
+  top: 86%;
+  height: 0;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.hn-paddle img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 145%;
+  transform: translateY(-50%);
+  transform-origin: 85% 50%;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 4px rgba(0,0,0,.25));
+}
+.hn-paddle.swing img { animation: paddleSwing .22s; }
+@keyframes paddleSwing {
+  50% { transform: translateY(-50%) translateY(-8px) rotate(-14deg); }
+}
+.hn-pop { top: 50%; }
+.hn-msg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 60%;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: bold;
+  color: var(--red);
+  text-shadow: 0 2px 0 #fff;
+  pointer-events: none;
+  z-index: 5;
+}
+.hn-msg:not(:empty) { animation: pulse 1s ease-in-out infinite; }
+/* 自分が点を取られたときに飛んでくる墨 */
+.hn-splat {
+  position: absolute;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  background: #111;
+  box-shadow: 40px 10px 0 -18px #111, -38px 20px 0 -22px #111, 10px -42px 0 -26px #111, -20px -30px 0 -30px #111, 30px 40px 0 -30px #111;
+  opacity: .85;
+  pointer-events: none;
+  z-index: 6;
+  animation: splat 1.4s ease-out forwards;
+}
+@keyframes splat {
+  0% { transform: scale(.2); }
+  15% { transform: scale(1.1); }
+  25% { transform: scale(1); opacity: .85; }
+  100% { transform: scale(1) translateY(20px); opacity: 0; }
+}
+
+/* ---------- 凧あげ ---------- */
+.tk-wrap {
+  width: 100%;
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: none;
+  line-height: 0;
+}
+.tk-wrap canvas { width: 100%; display: block; touch-action: none; }
+
+/* ---------- オーバーレイ ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.overlay.show { display: flex; }
+.card {
+  background: var(--cream);
+  border-radius: 20px;
+  padding: 24px 20px;
+  text-align: center;
+  width: 100%;
+  max-width: 400px;
+  animation: rise .5s cubic-bezier(.2,1.4,.4,1);
+  position: relative;
+  z-index: 2;
+}
+.card p { line-height: 1.7; }
+.card.small .big { font-size: 1.8rem; font-weight: bold; margin: 0 0 8px; }
+.card .next { color: var(--red); font-weight: bold; }
+.big-stamp {
+  width: 80px;
+  height: 80px;
+  margin: 8px auto;
+  border: 4px solid var(--red);
+  border-radius: 50%;
+  color: var(--red);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 2.4rem;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: stampIn .5s cubic-bezier(.3,1.6,.5,1) .2s both;
+}
+@keyframes stampIn {
+  from { transform: scale(2.5) rotate(-15deg); opacity: 0; }
+  to { transform: scale(1) rotate(-15deg); opacity: 1; }
+}
+
+/* ---------- 年賀状 ---------- */
+#letter { justify-content: center; min-height: 100dvh; }
+.nenga {
+  border: 6px double var(--red);
+  background:
+    linear-gradient(135deg, transparent 0 85%, rgba(212,160,23,.25) 85%),
+    var(--cream);
+}
+.kinga {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--red);
+  margin: 0 0 12px;
+  letter-spacing: .25em;
+  text-indent: .25em; /* 字間の分だけ中央からずれるのを戻す */
+  animation: bigwinPop .6s cubic-bezier(.3,1.6,.5,1) both;
+}
+.letter-photo {
+  position: relative;
+  width: 86%;
+  margin: 0 auto 14px;
+  border: 4px solid var(--gold);
+  border-radius: 12px;
+  box-shadow: 0 0 0 3px var(--red), 0 8px 18px rgba(0,0,0,.25);
+  animation: photoIn .8s ease-out .2s both;
+}
+.letter-photo img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.letter-seal {
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  border: 3px solid #fff;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 1.7rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-12deg);
+  box-shadow: 0 3px 6px rgba(0,0,0,.3);
+  animation: stampIn .5s cubic-bezier(.3,1.6,.5,1) .9s both;
+}
+@keyframes photoIn { from { transform: scale(.85) rotate(-3deg); opacity: 0; } }
+.greeting { font-size: 1.35rem; font-weight: bold; margin: 10px 0 6px; line-height: 1.5; }
+.message { font-size: 1.05rem; line-height: 1.8; }
+.letter-stamps { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
+.mini-stamp {
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--red);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  background: rgba(200,16,46,.06);
+}
+.sign { font-size: .9rem; color: #7a5a3a; margin-bottom: 16px; }
+
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.confetti span {
+  position: absolute;
+  top: -10vh;
+  font-size: 1.5rem;
+  animation: fall linear forwards;
+}
+@keyframes fall { to { transform: translateY(120vh) rotate(720deg); } }
+
+/* ---------- クラッカー ---------- */
+.cracker-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 200; }
+.cracker-emoji {
+  position: fixed;
+  bottom: 8px;
+  font-size: 3.2rem;
+  pointer-events: none;
+  z-index: 201;
+  animation: popper .5s cubic-bezier(.3,1.8,.5,1) both, popperOut .5s ease-in 2.6s forwards;
+}
+.cracker-emoji.left { left: 4px; --flip: 1; }
+.cracker-emoji.right { right: 4px; --flip: -1; }
+@keyframes popper {
+  0% { transform: scaleX(var(--flip)) scale(.2) rotate(20deg); }
+  60% { transform: scaleX(var(--flip)) scale(1.3) rotate(-10deg); }
+  100% { transform: scaleX(var(--flip)) scale(1) rotate(0); }
+}
+@keyframes popperOut { to { opacity: 0; transform: scaleX(var(--flip)) translateY(30px); } }
+
+/* ---------- 早坂おみくじ ---------- */
+.omk-stage { width: 100%; max-width: 380px; display: flex; justify-content: center; }
+.omk-box-wrap { text-align: center; color: #fff; }
+.omk-box {
+  position: relative;
+  width: 120px;
+  height: 190px;
+  margin: 0 auto;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #8f0a1f, #c8102e 30%, #e0303f 50%, #c8102e 70%, #8f0a1f);
+  border: 4px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: omkShake .2s ease-in-out infinite alternate;
+}
+.omk-box span {
+  writing-mode: vertical-rl;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: #fff;
+  letter-spacing: .2em;
+}
+.omk-stick {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 70px;
+  margin-left: -5px;
+  background: #f3dfb3;
+  border-radius: 3px;
+  transform: translateY(0);
+  z-index: -1;
+}
+.omk-box.out { animation: none; transform: rotate(180deg); transition: transform .4s; }
+.omk-box.out .omk-stick { transform: translateY(-60px); transition: transform .4s .4s; }
+@keyframes omkShake {
+  from { transform: rotate(-14deg) translateY(-6px); }
+  to { transform: rotate(14deg) translateY(6px); }
+}
+.omk-hint { margin-top: 16px; font-weight: bold; }
+.omk-paper {
+  width: 100%;
+  max-height: 92dvh;
+  overflow: auto;
+  background: #fffdf5;
+  border: 3px double var(--red);
+  border-radius: 8px;
+  padding: 18px 18px 20px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.omk-paper.fresh { animation: omkOpen .6s cubic-bezier(.3,1.4,.5,1); transform-origin: 50% 0; }
+@keyframes omkOpen { from { transform: scaleY(.05); opacity: 0; } }
+.omk-title { margin: 0; color: var(--red); font-weight: bold; letter-spacing: .3em; font-size: .9rem; }
+.omk-result {
+  margin: 4px 0 6px;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 3.4rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.omk-result.omk-great { color: var(--red); text-shadow: 0 0 12px rgba(255,200,80,.9); }
+.omk-result.omk-bad { color: #3b3b6b; }
+.omk-photo { height: 150px; width: auto; display: block; margin: 0 auto 8px; }
+.omk-items { margin: 0 0 10px; text-align: left; border-top: 1px solid #e6d3a3; }
+.omk-items div { display: flex; gap: 10px; padding: 6px 4px; border-bottom: 1px solid #e6d3a3; }
+.omk-items dt { flex: 0 0 3.2em; font-weight: bold; color: var(--red); }
+.omk-items dd { margin: 0; }
+.omk-word { font-weight: bold; margin: 8px 0 14px; }

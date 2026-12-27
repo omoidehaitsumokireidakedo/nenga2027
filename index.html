@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#c8102e">
+  <title>お正月ミニゲーム大会 2027</title>
+  <meta property="og:title" content="お正月ミニゲーム大会 2027">
+  <meta property="og:description" content="4つのゲームを全部クリアすると年賀状が届くよ📮">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- スタート画面 -->
+  <section id="start" class="screen active">
+    <div class="title-box">
+      <p class="sub">2027 未年</p>
+      <h1>お正月<br>ミニゲーム大会</h1>
+      <p class="sheep">🐑</p>
+      <p class="desc">
+        4つのゲームを<br>
+        <b>ぜんぶクリア</b>すると<br>
+        年賀状が届くよ📮
+      </p>
+      <button id="startBtn" class="btn primary">あそぶ</button>
+      <p class="note">🔊 音が出ます<br>進み具合はこのブラウザに保存されます</p>
+    </div>
+  </section>
+
+  <!-- ステージ選択 -->
+  <section id="map" class="screen">
+    <header class="map-head">
+      <h2>ゲームをえらんでね</h2>
+      <button id="soundBtn" class="icon-btn" aria-label="音のオン・オフ">🔊</button>
+    </header>
+    <p id="progressText" class="progress-text"></p>
+    <div id="stageList" class="stage-list"></div>
+    <button id="letterBtn" class="letter-btn" disabled></button>
+    <button id="resetBtn" class="link-btn">最初からやり直す</button>
+  </section>
+
+  <!-- ゲーム画面 -->
+  <section id="game" class="screen">
+    <header class="game-head">
+      <button id="backBtn" class="back-btn">← もどる</button>
+      <h2 id="gameTitle"></h2>
+      <span id="headSpacer" class="head-spacer"></span>
+    </header>
+    <p id="gameHelp" class="help"></p>
+    <div id="gameRoot" class="game-root"></div>
+  </section>
+
+  <!-- 年賀状 -->
+  <section id="letter" class="screen">
+    <div class="card nenga">
+      <p class="kinga">謹賀新年</p>
+      <div class="letter-photo">
+        <img src="images/letter.webp" alt="早坂" draggable="false">
+        <span class="letter-seal">未</span>
+      </div>
+      <p class="greeting">あけましておめでとう<br>ございます</p>
+      <p class="message">今年も早坂と皆様に<br>幸せが訪れますように🐑</p>
+      <div id="letterStamps" class="letter-stamps"></div>
+      <p class="sign">2027 元旦　早坂</p>
+      <div class="controls">
+        <button id="omikujiBtn" class="btn primary">🎍 早坂おみくじを引く</button>
+        <button id="letterBack" class="btn ghost">マップにもどる</button>
+      </div>
+    </div>
+    <div id="confetti" class="confetti"></div>
+  </section>
+
+  <!-- おみくじ -->
+  <div id="omikujiOverlay" class="overlay">
+    <div id="omikujiStage" class="omk-stage"></div>
+  </div>
+
+  <!-- クリア -->
+  <div id="clearOverlay" class="overlay">
+    <div class="card small">
+      <p class="big">🎉 クリア！</p>
+      <div class="big-stamp">済</div>
+      <p id="clearText"></p>
+      <p id="clearNext" class="next"></p>
+      <button id="clearOk" class="btn primary">つぎへ</button>
+    </div>
+  </div>
+
+  <!-- 失敗 -->
+  <div id="failOverlay" class="overlay">
+    <div class="card small">
+      <p class="big">😵 ざんねん</p>
+      <p id="failText"></p>
+      <div class="controls">
+        <button id="failRetry" class="btn primary">もう一回</button>
+        <button id="failBack" class="btn ghost">マップへ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/games/fukuwarai-data.js"></script>
+  <script src="js/games/fukuwarai.js"></script>
+  <script src="js/games/daruma.js"></script>
+  <script src="js/games/hero-faces.js"></script>
+  <script src="js/games/hero-hands.js"></script>
+  <script src="js/games/hanetsuki.js"></script>
+  <script src="js/games/tako.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/omikuji.js"></script>
+</body>
+</html>
