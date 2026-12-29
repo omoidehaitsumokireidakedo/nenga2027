@@ -95,20 +95,70 @@ body {
 
 /* ---------- スタート ---------- */
 .title-box {
-  margin-top: 5vh;
+  margin-top: 2dvh;
   background: var(--cream);
   border: 4px solid var(--gold);
   border-radius: 20px;
-  padding: 28px 20px;
+  padding: clamp(14px, 3dvh, 28px) 18px;
   text-align: center;
   width: 100%;
   box-shadow: 0 8px 0 rgba(0,0,0,.2);
 }
 .sub { margin: 0; color: var(--red); font-weight: bold; letter-spacing: .2em; }
 h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
-.sheep { font-size: 4rem; margin: 8px 0; animation: hop 1s ease-in-out infinite; }
-.desc { line-height: 1.8; }
-.note { font-size: .8rem; color: #7a5a3a; line-height: 1.6; margin-bottom: 0; }
+.top-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0 4px;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.top-title .geishun {
+  display: inline-block;
+  padding: 2px 16px;
+  border: 3px solid var(--red);
+  border-radius: 8px;
+  color: var(--red);
+  font-size: 1.4rem;
+  letter-spacing: .4em;
+  text-indent: .4em;
+}
+.top-title .main {
+  font-size: clamp(2rem, 10vw, 2.6rem);
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: .06em;
+  text-shadow: 2px 2px 0 var(--gold);
+}
+/* ひつじの早坂：ぷるぷる */
+.top-hero {
+  display: block;
+  height: min(30dvh, 280px); /* 画面が低くても1画面に収まるように高さで決める */
+  width: auto;
+  max-width: 70%;
+  /* 写真の下端（服の切れ目）をふわっと消す */
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  margin: 6px auto 0;
+  transform-origin: 50% 100%;
+  animation: puru 1.3s ease-in-out infinite;
+}
+@keyframes puru {
+  /* ゼリーのように、伸び縮みしながらぷるぷるっと震えて止まる */
+  0%, 100% { transform: scale(1, 1) rotate(0); }
+  10% { transform: scale(1.05, .95) rotate(-1.5deg); }
+  20% { transform: scale(.96, 1.04) rotate(1.5deg); }
+  30% { transform: scale(1.03, .97) rotate(-1deg); }
+  40% { transform: scale(.98, 1.02) rotate(1deg); }
+  50% { transform: scale(1.01, .99) rotate(-.5deg); }
+  60% { transform: scale(1, 1) rotate(0); }
+}
+}
+}
+.desc { line-height: 1.7; margin: 10px 0 12px; }
+.desc b { color: var(--red); font-size: 1.15rem; }
+.note { font-size: .8rem; color: #7a5a3a; line-height: 1.5; margin: 10px 0 0; }
 
 /* ---------- マップ ---------- */
 .map-head {
@@ -225,12 +275,12 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
   color: #fff;
   /* 丸ゴシックは Windows で細く見えるので、太めのゴシックにする */
   font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Meiryo", sans-serif;
-  font-size: .95rem;
+  font-size: .9rem;
   font-weight: 700;
-  line-height: 1.6;
+  line-height: 1.5;
   letter-spacing: .03em;
   text-shadow: 0 1px 2px rgba(0,0,0,.35);
-  margin: 8px 0 10px;
+  margin: 6px 0 8px;
   width: 100%;
   white-space: pre-line;
 }
@@ -262,7 +312,7 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
   position: relative;
   width: 100%;
   /* 盤面全体（パーツ置き場まで）が1画面に収まる幅にする。260px は見出し・説明・ボタンの高さ */
-  max-width: min(420px, calc((100dvh - 260px) / 1.45));
+  max-width: 420px; /* 実際の幅は fukuwarai.js が画面の高さから決める */
   background: var(--cream);
   border: 3px solid var(--gold);
   border-radius: 16px;
@@ -290,10 +340,35 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
 .fw-part img { width: 100%; height: auto; display: block; pointer-events: none; }
 .fw-part.dragging { filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
 .fw-part.hide { opacity: 0 !important; }
+/* 合格後の見比べ：本物の写真とパーツをゆっくり入れ替える */
+.fw-real { opacity: 0; transition: opacity 1.4s ease-in-out; z-index: 1; }
+.fw-area.compare .fw-real { opacity: 1; }
+.fw-area .fw-part { transition: transform .15s, opacity 1.4s ease-in-out; }
+.fw-area.compare .fw-part { opacity: 0; }
+.fw-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(43,29,20,.85);
+  color: #fff;
+  font-weight: bold;
+  font-size: 1rem;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+}
+.fw-badge.show { animation: badgeIn .4s ease-out forwards; }
+@keyframes badgeIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
 
 /* ---------- だるま落とし（重箱） ---------- */
 .dr-stage {
-  --bh: clamp(22px, 4.1dvh, 34px); /* 重箱1段の高さ */
+  --bh: 28px; /* 重箱1段の高さ。実際の値は daruma.js が画面の高さから決める */
   position: relative;
   width: 100%;
   height: calc(var(--bh) * (var(--boxes) + 3.2) + 68px); /* 重箱 + 早坂(3.2段分) + 吹き出しと地面 */
@@ -910,20 +985,26 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
 /* ---------- 早坂おみくじ ---------- */
 .omk-stage { width: 100%; max-width: 380px; display: flex; justify-content: center; }
 .omk-box-wrap { text-align: center; color: #fff; }
+/* 箱（.omk-box）ごと振る。棒は赤い本体（.omk-body）の後ろに隠しておき、箱を逆さにしたら出てくる */
 .omk-box {
   position: relative;
   width: 120px;
   height: 190px;
   margin: 0 auto;
+  animation: omkShake .2s ease-in-out infinite alternate;
+}
+.omk-body {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   border-radius: 10px;
   background: linear-gradient(90deg, #8f0a1f, #c8102e 30%, #e0303f 50%, #c8102e 70%, #8f0a1f);
   border: 4px solid var(--gold);
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: omkShake .2s ease-in-out infinite alternate;
 }
-.omk-box span {
+.omk-body span {
   writing-mode: vertical-rl;
   font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
   font-size: 1.8rem;
@@ -934,17 +1015,16 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
 .omk-stick {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: 12px;
   width: 10px;
   height: 70px;
   margin-left: -5px;
   background: #f3dfb3;
   border-radius: 3px;
-  transform: translateY(0);
-  z-index: -1;
+  z-index: 0;
 }
 .omk-box.out { animation: none; transform: rotate(180deg); transition: transform .4s; }
-.omk-box.out .omk-stick { transform: translateY(-60px); transition: transform .4s .4s; }
+.omk-box.out .omk-stick { transform: translateY(-64px); transition: transform .4s .4s; }
 @keyframes omkShake {
   from { transform: rotate(-14deg) translateY(-6px); }
   to { transform: rotate(14deg) translateY(6px); }
@@ -980,3 +1060,254 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
 .omk-items dt { flex: 0 0 3.2em; font-weight: bold; color: var(--red); }
 .omk-items dd { margin: 0; }
 .omk-word { font-weight: bold; margin: 8px 0 14px; }
+/* おみくじの紙は白いので、「とじる」は赤い枠と赤い文字にする */
+.omk-paper .btn.ghost { color: var(--red); border: 2px solid var(--red); background: #fff; }
+
+/* 大大吉（Apps Script で当たったとき） */
+.omk-paper.grand { background: linear-gradient(#fff8d8, #fffdf5 40%); border-color: #c9a227; }
+.omk-result.omk-grand { color: #c9a227; text-shadow: 0 0 6px #fff, 0 0 16px rgba(255,190,40,.95); }
+.grand-text { margin: 0 0 10px; font-weight: bold; line-height: 1.6; }
+.grand-text b { color: var(--red); }
+.grand-note { margin: 6px 0 12px; font-size: .8rem; color: #8a7a55; }
+.prize-box { margin: 8px 0 4px; padding: 8px 10px; border: 2px dashed #c9a227; border-radius: 8px; background: #fff8d8; }
+.prize-box[hidden] { display: none; }
+.prize-head { margin: 0 0 6px; font-weight: bold; color: var(--red); font-size: .9rem; }
+.prize-row { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 4px 0; }
+.prize-row code {
+  font-family: ui-monospace, Menlo, monospace; font-size: 1rem; letter-spacing: .05em;
+  padding: 6px 8px; background: #fff; border: 1px solid #e6d3a3; border-radius: 6px;
+  user-select: all; -webkit-user-select: all; word-break: break-all;
+}
+.prize-copy { padding: 6px 10px; font-size: .85rem; background: var(--red); color: #fff; border: none; }
+
+/* ---------- 大大吉のパチンコ風演出 ---------- */
+.pk {
+  position: fixed; inset: 0; z-index: 150; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #3a0008, #000 75%);
+  animation: pkRedPulse .25s steps(2) infinite;
+  display: flex; align-items: center; justify-content: center;
+}
+@keyframes pkRedPulse { 50% { box-shadow: inset 0 0 80px 20px rgba(255,0,40,.8); } }
+.pk-q {
+  margin: 0; color: #fff; font-size: 6rem; font-weight: 900;
+  text-shadow: 0 0 20px #f03, 0 0 40px #f03;
+  animation: pkPop .35s cubic-bezier(.2,1.8,.4,1), pkShake .08s .35s linear infinite;
+}
+@keyframes pkPop { from { transform: scale(3); opacity: 0; } }
+@keyframes pkShake { 50% { transform: translate(3px, -2px); } }
+
+/* カットイン：斜めの帯が入ってきて、写真と文字が乗る */
+.pk-cut { position: absolute; inset: 0; }
+.pk-band {
+  position: absolute; left: -10%; right: -10%; top: 26%; height: 48%;
+  transform: skewY(-10deg);
+  border-top: 6px solid #fff; border-bottom: 6px solid #fff;
+  animation: pkBandIn .18s ease-out both, pkOut .2s 1.4s ease-in forwards;
+}
+.pk-red .pk-band { background: repeating-linear-gradient(-30deg, #e0002a 0 30px, #b8001f 30px 60px); }
+.pk-gold .pk-band { background: repeating-linear-gradient(30deg, #ffcc00 0 30px, #e6a800 30px 60px); }
+.pk-rainbow .pk-band {
+  top: 14%; height: 72%;
+  background: linear-gradient(90deg, #f33, #f93, #ff3, #3f6, #3cf, #66f, #c3f, #f33);
+  background-size: 200% 100%;
+  animation: pkBandIn .18s ease-out both, pkRainbow .6s linear infinite, pkOut .25s 1.05s ease-in forwards;
+}
+.from-left .pk-band { --from: -110%; }
+.from-right .pk-band, .pk-rainbow .pk-band { --from: 110%; }
+@keyframes pkBandIn { from { transform: skewY(-10deg) translateX(var(--from)); } }
+@keyframes pkRainbow { to { background-position: 200% 0; } }
+@keyframes pkOut { to { opacity: 0; transform: skewY(-10deg) scaleY(0); } }
+
+.pk-pic {
+  position: absolute; bottom: 22%; height: 62%;
+  animation: pkPicIn .3s .08s cubic-bezier(.2,1.3,.4,1) both, pkOutFade .2s 1.4s forwards;
+}
+.from-right .pk-pic { right: 4%; --from: 120vw; }
+.from-left .pk-pic { left: 4%; --from: -120vw; }
+.pk-pic img { height: 100%; width: auto; display: block; filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 20px rgba(255,255,255,.6)); }
+/* キラッ：写真の上を光が横切る */
+/* 光は写真の形で切り抜いて、人の上だけを通るようにする（--mask は JS で写真の URL を入れる） */
+.pk-pic::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.95) 50%, transparent 65%) no-repeat;
+  background-size: 300% 100%; background-position: 100% 0;
+  -webkit-mask: var(--mask) 0 0 / 100% 100% no-repeat; mask: var(--mask) 0 0 / 100% 100% no-repeat;
+  animation: pkShine .4s .35s ease-in-out forwards;
+}
+.pk-star {
+  position: absolute; z-index: 2; color: #fff; font-style: normal; font-size: 2.6rem; line-height: 1;
+  text-shadow: 0 0 8px #fff, 0 0 18px #ff0;
+  animation: pkStar .5s cubic-bezier(.2,1.6,.4,1) both;
+}
+@keyframes pkStar { 0% { transform: scale(0) rotate(-90deg); opacity: 0; } 60% { transform: scale(1.3) rotate(10deg); opacity: 1; } 100% { transform: scale(0) rotate(45deg); opacity: 0; } }
+@keyframes pkPicIn { from { transform: translateX(var(--from)); } }
+@keyframes pkShine { to { background-position: 0 0; } }
+@keyframes pkOutFade { to { opacity: 0; } }
+
+.pk-face .pk-pic {
+  left: 50%; bottom: auto; top: 50%; height: 70%;
+  transform: translate(-50%, -50%);
+  animation: pkFaceIn .35s .05s cubic-bezier(.2,1.6,.4,1) both, pkShakeC .07s .4s linear 8, pkOutFade .25s 1.05s forwards;
+}
+.pk-face .pk-pic img { filter: none; } /* 大きい画像に drop-shadow を付けると描画されない端末がある */
+@keyframes pkFaceIn { from { transform: translate(-50%, -50%) scale(4); opacity: 0; } }
+@keyframes pkShakeC { 50% { transform: translate(calc(-50% + 4px), calc(-50% - 3px)); } }
+
+.pk-word {
+  position: absolute; left: 0; right: 0; margin: 0; text-align: center;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900;
+  font-size: 3.6rem; line-height: 1; color: #fff;
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill;
+  text-shadow: 0 0 12px #ff0, 0 4px 0 #000;
+  animation: pkWord .3s .15s cubic-bezier(.2,1.8,.4,1) both, pkOutFade .2s 1.4s forwards;
+}
+.from-right .pk-word { top: 18%; transform: rotate(-8deg); }
+.from-left .pk-word { top: 18%; transform: rotate(-8deg); color: #ff2a2a; text-shadow: 0 0 14px #ff0, 0 0 30px #f80, 0 4px 0 #000; }
+.pk-face .pk-word {
+  top: auto; bottom: 8%; font-size: 3.2rem;
+  background: linear-gradient(90deg, #f33, #fc0, #3f6, #3cf, #c3f); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-stroke: 2px #fff; text-shadow: none; filter: drop-shadow(0 3px 0 #000) drop-shadow(0 0 10px #fff);
+  animation: pkWord .3s .3s cubic-bezier(.2,1.8,.4,1) both, pkOutFade .25s 1.05s forwards;
+}
+@keyframes pkWord { from { transform: scale(4) rotate(-8deg); opacity: 0; } }
+
+/* 最後：白く光って、虹色の光線の上に大大吉 */
+.pk-final { animation: pkShakeBig .09s linear 10; background: #000; }
+@keyframes pkShakeBig { 25% { transform: translate(6px, -4px); } 75% { transform: translate(-6px, 4px); } }
+.pk-flash { position: absolute; inset: 0; background: #fff; z-index: 3; animation: pkOutFade .5s forwards; }
+.pk-rays {
+  position: absolute; left: 50%; top: 50%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax;
+  background: repeating-conic-gradient(#f33 0 10deg, #fc0 10deg 20deg, #3f6 20deg 30deg, #3cf 30deg 40deg, #c3f 40deg 50deg);
+  animation: pkSpin 3s linear infinite; opacity: .85;
+}
+@keyframes pkSpin { to { transform: rotate(360deg); } }
+.pk-hero {
+  position: absolute; bottom: 0; left: 50%; height: 62%; transform: translateX(-50%); z-index: 1;
+  filter: drop-shadow(0 0 16px #fff);
+  animation: pkHeroUp .5s .2s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes pkHeroUp { from { transform: translate(-50%, 100%); } }
+.pk-big {
+  position: absolute; top: 12%; left: 0; right: 0; margin: 0; z-index: 2; text-align: center;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900; font-size: 5.6rem; line-height: 1;
+  color: #ffd700; -webkit-text-stroke: 3px #7a0010; paint-order: stroke fill;
+  text-shadow: 0 0 10px #fff, 0 0 30px #ff0, 0 6px 0 #7a0010;
+  animation: pkBig .5s cubic-bezier(.2,1.8,.4,1) both, pkGlow .4s .5s ease-in-out infinite alternate;
+}
+@keyframes pkBig { from { transform: scale(6); opacity: 0; } }
+@keyframes pkGlow { to { text-shadow: 0 0 20px #fff, 0 0 60px #ff0, 0 6px 0 #7a0010; transform: scale(1.06); } }
+
+/* ガセ：止まって白黒になり、しゅ～～んとしぼんで消える */
+.pk-gase { animation: none; }
+.pk-gase .pk-cut * { animation-play-state: paused !important; }
+.pk-gase .pk-cut { animation: pkShrink 1.2s cubic-bezier(.5,0,.8,.6) forwards; }
+@keyframes pkShrink {
+  0% { filter: grayscale(1) brightness(.7); }
+  20% { transform: scale(1.04); filter: grayscale(1) brightness(.6); }
+  100% { transform: scale(0) rotate(25deg); opacity: 0; filter: grayscale(1) brightness(.4); }
+}
+
+/* 復活演出：偽の凶（押せない） → ぷちゅん（ブラウン管テレビが消えるように） */
+.pk.pk-see { background: rgba(0,0,0,.55); animation: none; padding: 16px; }
+.pk-fakepaper { width: 100%; max-width: 380px; }
+.pk-fakepaper .btn { pointer-events: none; opacity: 1; }
+.pk.pk-off { background: #000; }
+.pk-off .pk-fakepaper { animation: pkCrtOff .35s ease-in forwards; }
+@keyframes pkCrtOff {
+  0% { transform: none; filter: brightness(1); }
+  45% { transform: scale(1.1, .008); filter: brightness(6); }
+  80% { transform: scale(.02, .008); filter: brightness(8); }
+  100% { transform: scale(0, 0); filter: brightness(8); }
+}
+
+/* 早坂確定：虹の光線の上に手配書が叩きつけられ、「確定」のハンコ */
+.pk-kakutei .pk-rays { animation: pkSpin 2s linear infinite, pkRaysIn .25s ease-out both; }
+@keyframes pkRaysIn { from { opacity: 0; transform: scale(.2); } }
+.pk-poster {
+  position: absolute; left: 50%; top: 46%; height: 68%; aspect-ratio: 620 / 1095; z-index: 1;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  box-shadow: 0 0 0 6px #fff, 0 0 30px 10px rgba(255,255,255,.8), 0 20px 40px rgba(0,0,0,.6);
+  animation: pkPosterIn .35s cubic-bezier(.3,1.6,.5,1) both, pkPosterShake .07s .65s linear 6;
+}
+.pk-poster img { width: 100%; height: 100%; display: block; }
+@keyframes pkPosterIn { from { transform: translate(-50%, -50%) rotate(-30deg) scale(3.5); opacity: 0; } }
+@keyframes pkPosterShake { 50% { transform: translate(calc(-50% + 5px), calc(-50% - 4px)) rotate(-4deg); } }
+.pk-hanko {
+  position: absolute; right: -6%; bottom: 14%; width: 46%; aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center;
+  border: 6px solid #e0002a; border-radius: 50%; color: #e0002a; background: rgba(255,255,255,.35);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900; font-size: 2.4rem;
+  transform: rotate(14deg);
+  animation: pkHanko .25s .6s cubic-bezier(.2,1.4,.4,1) both;
+}
+@keyframes pkHanko { from { transform: rotate(14deg) scale(4); opacity: 0; } }
+.pk-kakutei .pk-word {
+  top: auto; bottom: 4%; font-size: 3.2rem; z-index: 2;
+  background: linear-gradient(90deg, #f33, #fc0, #3f6, #3cf, #c3f); -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-stroke: 2px #fff; text-shadow: none; filter: drop-shadow(0 3px 0 #000) drop-shadow(0 0 10px #fff);
+  animation: pkWord .3s .3s cubic-bezier(.2,1.8,.4,1) both;
+}
+
+/* どっくん：止まったカットインが暗くなり、心臓の音に合わせて脈打つ */
+.pk-heart { animation: none; background: #000; }
+.pk-heart .pk-cut * { animation-play-state: paused !important; }
+.pk-heart .pk-cut { filter: brightness(.45) saturate(.7); }
+.pk-heart.thump { animation: pkVein .45s ease-out; }
+.pk-heart.thump .pk-cut { animation: pkThump .45s ease-out; }
+@keyframes pkVein { 0% { box-shadow: inset 0 0 120px 50px rgba(255,0,30,.95); } 100% { box-shadow: inset 0 0 40px 0 rgba(255,0,30,0); } }
+@keyframes pkThump { 0% { transform: scale(1.08); filter: brightness(.9) saturate(1); } 100% { transform: none; filter: brightness(.45) saturate(.7); } }
+
+/* ---------- 超大吉（昇格演出） ---------- */
+.pk-glitch { animation: pkGlitch .08s steps(2) infinite !important; }
+@keyframes pkGlitch {
+  0% { transform: translate(-8px, 3px) skewX(8deg); filter: hue-rotate(90deg) contrast(2); }
+  50% { transform: translate(8px, -3px) skewX(-8deg); filter: hue-rotate(-90deg) invert(.2); }
+  100% { transform: none; filter: none; }
+}
+.pk-wait { animation: none; }
+.pk-mada {
+  margin: 0; color: #ffd700; font-size: 3rem; font-weight: 900; z-index: 2;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  text-shadow: 0 0 10px #ff0, 0 0 30px #f80, 0 4px 0 #000;
+  animation: pkPop .35s cubic-bezier(.2,1.8,.4,1), pkShake .07s .35s linear infinite;
+}
+.pk-rays.gold { background: repeating-conic-gradient(#fff3a0 0 8deg, #ffcc00 8deg 16deg, #e6a000 16deg 24deg); animation-duration: 1.6s; opacity: 1; }
+.pk-super .pk-big { color: #fff; -webkit-text-stroke: 3px #8a5a00; text-shadow: 0 0 14px #fff, 0 0 40px #ffcc00, 0 6px 0 #8a5a00; }
+.pk-chou {
+  display: inline-block; color: #ffe14a;
+  animation: pkChou .45s .1s cubic-bezier(.5,0,.8,1.4) both;
+}
+@keyframes pkChou { from { transform: translateY(-120vh) rotate(-20deg) scale(1.6); } }
+.pk-goldbit {
+  position: absolute; top: -20px; width: 10px; height: 16px; z-index: 3; border-radius: 2px;
+  background: linear-gradient(135deg, #fff6b0, #ffcc00 50%, #b37f00);
+  animation: pkGoldFall 2s linear infinite;
+}
+@keyframes pkGoldFall { to { transform: translateY(110vh) rotate(720deg); } }
+
+.omk-paper.grand.super { background: linear-gradient(#ffe680, #fff8d8 45%); border-color: #b37f00; box-shadow: 0 0 0 4px #ffd700, 0 0 40px rgba(255,200,0,.9), 0 10px 30px rgba(0,0,0,.4); }
+.omk-paper.super .omk-result { color: #d4a000; text-shadow: 0 0 6px #fff, 0 0 20px rgba(255,170,0,1); }
+.prize-label { margin: 8px 0 2px; font-size: .8rem; font-weight: bold; color: #8a7a55; }
+.prize-label.super { color: #b37f00; }
+
+/* 年賀状：おみくじボタンの上のあおり文句 */
+.omikuji-catch {
+  margin: 14px 0 6px; line-height: 1.25;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900; font-size: 1.9rem;
+  color: var(--red); text-shadow: 0 0 8px rgba(255,200,80,.9), 0 2px 0 #fff;
+  animation: catchPulse 1.2s ease-in-out infinite;
+}
+@keyframes catchPulse { 50% { transform: scale(1.05); } }
+
+/* 昇格演出の溜め：真っ暗 → 「まだだ」がだんだん激しく震える。失敗なら しゅるっとしぼむ */
+.pk.pk-dark { background: #000; }
+.pk-tame .pk-mada { animation: pkTame 1.3s ease-in forwards, pkShake .05s linear infinite; }
+@keyframes pkTame { to { transform: scale(1.35); text-shadow: 0 0 20px #fff, 0 0 60px #ff0, 0 4px 0 #000; } }
+.pk-tame { animation: pkTameBg 1.3s ease-in forwards !important; }
+@keyframes pkTameBg { to { box-shadow: inset 0 0 160px 60px rgba(255,200,0,.7); } }
+.pk-madafail .pk-mada { animation: pkShrink 1.2s cubic-bezier(.5,0,.8,.6) forwards; }
+
+/* 「まだだ」のあとのどっくん：文字が鼓動に合わせて脈打つ */
+.pk-heart .pk-mada { animation: none; }
+.pk-heart.thump .pk-mada { animation: pkMadaThump .45s ease-out; }
+@keyframes pkMadaThump { 0% { transform: scale(1.25); text-shadow: 0 0 20px #fff, 0 0 50px #ff0, 0 4px 0 #000; } }

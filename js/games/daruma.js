@@ -86,6 +86,16 @@
       const hammer = q("hammer");
       const pop = q("pop");
       const sky = q("sky");
+
+      // スクロールしなくても、重箱・ゲージ・ボタンが収まるように重箱1段の高さを決める
+      // （ステージの高さ = 1段 ×（段数 + 早坂 3.2 段分）+ 68px。ゲージとボタンの段で 130px）
+      function fit() {
+        const avail = NENGA.spaceBelow(stage) - 130 - 20;
+        const bh = Math.max(13, Math.min(34, (avail - 68) / (BOXES + 3.2)));
+        stage.style.setProperty("--bh", bh + "px");
+      }
+      fit();
+      window.addEventListener("resize", fit);
       const heroImg = q("heroImg");
 
       // ポーズを変える。同じポーズ・同じ向きが続かないようにする
@@ -291,6 +301,7 @@
         timers.forEach(clearTimeout);
         clearTimeout(say.t);
         if (bigWin) bigWin.remove();
+        window.removeEventListener("resize", fit);
       };
     },
   });

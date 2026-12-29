@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#c8102e">
-  <title>お正月ミニゲーム大会 2027</title>
-  <meta property="og:title" content="お正月ミニゲーム大会 2027">
-  <meta property="og:description" content="4つのゲームを全部クリアすると年賀状が届くよ📮">
+  <title>迎春 早坂四番勝負 2027</title>
+  <meta property="og:title" content="迎春 早坂四番勝負">
+  <meta property="og:description" content="4つのゲームを全部クリアし年賀状を勝ち取れ！！">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,13 +15,9 @@
   <section id="start" class="screen active">
     <div class="title-box">
       <p class="sub">2027 未年</p>
-      <h1>お正月<br>ミニゲーム大会</h1>
-      <p class="sheep">🐑</p>
-      <p class="desc">
-        4つのゲームを<br>
-        <b>ぜんぶクリア</b>すると<br>
-        年賀状が届くよ📮
-      </p>
+      <h1 class="top-title"><span class="geishun">迎春</span><span class="main">早坂四番勝負</span></h1>
+      <img class="top-hero" src="images/top.webp" alt="ひつじの早坂" draggable="false">
+      <p class="desc">4つのゲームを全部クリアし<br><b>年賀状を勝ち取れ！！</b></p>
       <button id="startBtn" class="btn primary">あそぶ</button>
       <p class="note">🔊 音が出ます<br>進み具合はこのブラウザに保存されます</p>
     </div>
@@ -58,10 +54,12 @@
         <img src="images/letter.webp" alt="早坂" draggable="false">
         <span class="letter-seal">未</span>
       </div>
-      <p class="greeting">あけましておめでとう<br>ございます</p>
+      <p class="greeting">あけまして<br>おめでとうございます</p>
       <p class="message">今年も早坂と皆様に<br>幸せが訪れますように🐑</p>
       <div id="letterStamps" class="letter-stamps"></div>
       <p class="sign">2027 元旦　早坂</p>
+      <div id="prizeBox" class="prize-box" hidden></div>
+      <p class="omikuji-catch">大大吉以上で<br>お年玉ゲットの<br>チャンス！？</p>
       <div class="controls">
         <button id="omikujiBtn" class="btn primary">🎍 早坂おみくじを引く</button>
         <button id="letterBack" class="btn ghost">マップにもどる</button>

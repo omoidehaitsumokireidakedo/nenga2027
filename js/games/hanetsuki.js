@@ -79,6 +79,7 @@
     id: "hane",
     name: "羽根つき",
     icon: "🏸",
+    bgm: "hane",
     short: "早坂と3点先取の勝負",
     preload: () => NENGA.sound.loadVoices(Object.values(LINES).flat().map(([, f]) => f)),
     help: "早坂と羽根つき勝負だ！！\n指を左右に動かして羽子板で打ち返せ！羽子板の端で打つと鋭い球になるぞ！\n先に3点取ったら勝ち！",

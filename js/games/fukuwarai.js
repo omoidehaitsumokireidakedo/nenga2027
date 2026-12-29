@@ -31,6 +31,8 @@
         <p class="fw-msg" data-el="msg">顔の上：0 / ${NEED}</p>
         <div class="fw-area" data-el="area" style="aspect-ratio: 100 / ${AREA_RATIO * 100}">
           <img class="fw-face" data-el="face" src="${IMG_DIR}noppera.jpg" alt="のっぺらぼう" draggable="false">
+          <img class="fw-face fw-real" src="${IMG_DIR}face.jpg" alt="" draggable="false">
+          <div class="fw-badge" data-el="badge"></div>
           <div class="fw-tray" style="top:${FACE_H}%"></div>
         </div>
         <div class="controls" data-el="ctrl">
@@ -40,6 +42,14 @@
       const area = q("area");
       const msg = q("msg");
       const doneBtn = q("done");
+
+      // スクロールしなくても盤面とボタンが収まる幅にする（ボタンの段 76px と下の余白を引く）
+      function fit() {
+        const avail = NENGA.spaceBelow(area) - 76 - 24;
+        area.style.maxWidth = Math.max(150, Math.min(420, avail / AREA_RATIO)) + "px";
+      }
+      fit();
+      window.addEventListener("resize", fit);
       let phase = "play";
       let z = 10;
 
@@ -111,6 +121,25 @@
 
       doneBtn.addEventListener("click", judge);
 
+      // 合格したら、自分の作品 → 本物 → 自分の作品 とゆっくり見比べてからクリア画面を出す
+      const timers = [];
+      const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+      function compare(resultText) {
+        q("ctrl").innerHTML = "";
+        const badge = q("badge");
+        const show = (real, label) => {
+          area.classList.toggle("compare", real);
+          badge.textContent = label;
+          badge.classList.remove("show");
+          void badge.offsetWidth;
+          badge.classList.add("show");
+        };
+        later(() => show(false, "あなたの作品"), 600);
+        later(() => show(true, "本物"), 2600);
+        later(() => show(false, "あなたの作品"), 5200);
+        later(() => api.clear(resultText), 7200);
+      }
+
       // 正解位置との距離（顔画像の一辺に対する %）
       const target = (p) => p.t;
       const dist = (p, t) => Math.hypot(p.x - t[0], (p.y / FACE_H) * 100 - t[1]);
@@ -155,17 +184,13 @@
         if (pass) NENGA.cracker(); // 合格した瞬間にクラッカー
         else api.sound.play("miss");
 
+        if (pass) return compare(`福度 ${s} 点　${comment}`);
+
         q("ctrl").innerHTML = `
           <button class="btn ghost" data-el="peek">本物と比べる</button>
-          ${pass
-            ? `<button class="btn primary" data-el="ok">ハンコをもらう</button>`
-            : `<button class="btn primary" data-el="again">もう一回</button>`}`;
-        if (!pass) {
-          msg.innerHTML += `<br><small>${PASS}点以上で合格だよ</small>`;
-          q("again").addEventListener("click", api.restart);
-        } else {
-          q("ok").addEventListener("click", () => api.clear(`福度 ${s} 点　${comment}`));
-        }
+          <button class="btn primary" data-el="again">もう一回</button>`;
+        msg.innerHTML += `<br><small>${PASS}点以上で合格だよ</small>`;
+        q("again").addEventListener("click", api.restart);
 
         // 押している間だけ本物の顔を見せる
         const peek = q("peek");
@@ -183,6 +208,11 @@
         ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => peek.addEventListener(ev, off));
         peek.addEventListener("contextmenu", (e) => e.preventDefault());
       }
+
+      return () => {
+        window.removeEventListener("resize", fit);
+        timers.forEach(clearTimeout);
+      };
     },
   });
 })();

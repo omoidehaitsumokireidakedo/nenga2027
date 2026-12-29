@@ -170,6 +170,7 @@
       .map((g) => `<span class="mini-stamp" title="${g.name}">${g.icon}</span>`)
       .join("");
     show("letter");
+    sound.bgm("haru");
     sound.play("fanfare");
     confetti();
   }

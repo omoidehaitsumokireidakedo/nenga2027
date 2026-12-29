@@ -16,6 +16,7 @@ NENGA.register({
   id: "tako",
   name: "凧あげ",
   icon: "🪁",
+  bgm: "tako",
   short: "早坂凧でお年玉を3つ集めろ",
   // 「あそぶ」を押した時点で声を読み込んでおく
   preload: () => NENGA.sound.loadVoices(Object.values(TAKO_LINES).flat().map(([, f]) => f)),

@@ -48,6 +48,47 @@ window.NENGA = (() => {
       o.stop(t + dur);
     }
 
+    // 音の高さを滑らせる（パチンコの「キュイーン」）
+    function sweep(f0, f1, dur, type = "square", vol = 0.06, when = 0) {
+      if (!enabled || !ctx) return;
+      const t = ctx.currentTime + when;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.setValueAtTime(vol, t + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + dur);
+    }
+
+    // 空気が抜ける「ぷしゅ～」：ノイズにかけるフィルターを高い音から低い音へ下げる
+    function hiss(dur, vol, f0, f1, when = 0) {
+      if (!enabled || !ctx) return;
+      const t = ctx.currentTime + when;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = "bandpass";
+      f.Q.value = 1.2;
+      f.frequency.setValueAtTime(f0, t);
+      f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.03);
+      g.gain.setValueAtTime(vol, t + dur * 0.3);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(f).connect(g).connect(ctx.destination);
+      src.start(t);
+    }
+
     // クラッカーの「パン！」：ノイズを一瞬だけ鳴らす
     function noise(dur, vol, when = 0) {
       if (!enabled || !ctx) return;
@@ -70,9 +111,17 @@ window.NENGA = (() => {
     // ---------- BGM：琴っぽい音と太鼓で曲をループ ----------
     const N = {
       Bb2: 116.5, C3: 130.8, D3: 146.8, E3: 164.8, F3: 174.6, G3: 196.0, A3: 220.0,
-      C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392.0, A4: 440.0, B4: 493.9,
+      C4: 261.6, D4: 293.7, E4: 329.6, F4: 349.2, G4: 392.0, A4: 440.0, Bb4: 466.2, B4: 493.9,
       C5: 523.3, D5: 587.3, E5: 659.3,
     };
+    // N にない音名（F#5, E6 など）は計算で出す
+    const SEMI = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
+    function freq(name) {
+      if (N[name]) return N[name];
+      const m = /^([A-G])(#|b)?(\d)$/.exec(name);
+      const semi = SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (m[3] - 4) * 12;
+      return (N[name] = 440 * Math.pow(2, semi / 12));
+    }
     // melody: [音, 拍数]、bass: 1小節ごとの低音（1拍目と3拍目に鳴らす）
     const SONGS = {
       // 「お正月」（作詞 東くめ・作曲 滝廉太郎、1901年。著作権の保護期間は終了）
@@ -108,10 +157,79 @@ window.NENGA = (() => {
         ],
         bass: ["D3", "G3", "A3", "D3", "G3", "A3", "E3", "D3"],
       },
+      // 凧あげ用：「ふじの山」（作詞 巌谷小波・作曲者不詳、1910年。著作権の保護期間は終了）
+      // 旋律は Wikipedia「ふじの山」の楽譜（ハ長調・4/4）による
+      tako: {
+        bpm: 108,
+        melody: [
+          ["G4", 1.5], ["G4", .5], ["A4", 1], ["G4", 1],
+          ["E4", 1], ["C4", .5], ["D4", .5], ["E4", 1], [null, 1],
+          ["D4", 1.5], ["G4", .5], ["G4", 1], ["F4", .5], ["E4", .5],
+          ["D4", 3], [null, 1],
+          ["G4", 1.5], ["G4", .5], ["E4", 1], ["C4", 1],
+          ["A4", 1.5], ["B4", .5], ["C5", 1], ["A4", 1],
+          ["G4", 1.5], ["A4", .5], ["G4", .5], ["F4", .5], ["E4", .5], ["D4", .5],
+          ["C4", 3], [null, 1],
+          ["D4", 1.5], ["D4", .5], ["D4", 1], ["D4", 1],
+          ["C4", .5], ["D4", .5], ["E4", .5], ["F4", .5], ["G4", 1], [null, 1],
+          ["A4", 1.5], ["B4", .5], ["C5", 1], ["A4", 1],
+          ["G4", 3], [null, 1],
+          ["C5", 2], ["A4", 1], ["F4", 1],
+          ["E4", 2], ["A4", 1], ["G4", 1],
+          ["F4", 1], ["E4", 1], ["D4", 1.5], ["C4", .5],
+          ["C4", 3], [null, 1],
+        ],
+        bass: ["C3", "C3", "G3", "G3", "C3", "F3", "G3", "C3", "G3", "C3", "F3", "G3", "F3", "C3", "G3", "C3"],
+      },
+      // 羽根つき用：「雪」（ゆきやこんこ。文部省唱歌、作詞・作曲者不詳、1911年。著作権の保護期間は終了）
+      // 旋律は Wikipedia「雪 (童謡)」の楽譜（ヘ長調・2/4）による。
+      // 16分音符を 0.5 拍で鳴らすため、8分音符を 1 拍として書いている（1 小節 = 2/4 の 1 小節）
+      hane: {
+        bpm: 200,
+        melody: [
+          ["C5", 1.5], ["D5", .5], ["C5", 1.5], ["D5", .5],
+          ["C5", 2], ["A4", 1], [null, 1],
+          ["A4", 1.5], ["Bb4", .5], ["A4", 1.5], ["Bb4", .5],
+          ["A4", 2], ["F4", 1], [null, 1],
+          ["A4", 2], ["F4", 1], ["G4", 1],
+          ["A4", 2], ["F4", 1], ["G4", 1],
+          ["A4", 1.5], ["Bb4", .5], ["C5", 1], ["C5", 1],
+          ["G4", 1.5], ["A4", .5], ["G4", 1], [null, 1],
+          ["C5", 1.5], ["D5", .5], ["C5", 1.5], ["D5", .5],
+          ["C5", 1], ["C5", 1], ["A4", 1], ["A4", 1],
+          ["A4", 1.5], ["Bb4", .5], ["A4", 1.5], ["Bb4", .5],
+          ["A4", 1], ["A4", 1], ["F4", 1], [null, 1],
+          ["D5", 2], ["C5", 1], ["A4", 1],
+          ["C5", 1], ["C5", 1], ["A4", 1], ["F4", 1],
+          ["A4", 1], ["A4", 1], ["G4", 1.5], ["G4", .5],
+          ["F4", 2], [null, 2],
+        ],
+        bass: ["F3", "F3", "Bb2", "F3", "F3", "F3", "F3", "C3", "F3", "F3", "Bb2", "F3", "Bb2", "F3", "C3", "F3"],
+      },
+      // 年賀状画面用：「春の海」冒頭（作曲 宮城道雄、1929年。宮城は 1956年没で、日本での著作権の保護期間は終了）
+      // 旋律は ミューテック「春の海」の MIDI（BGM 利用可）の主旋律による。
+      // 細かい音（3連符など）があるので、拍の位置を直接書く：[開始拍, 音, 長さ]
+      haru: {
+        bpm: 70,
+        drums: "none",
+        loopBeats: 44,
+        seq: [
+          [0, "E3", 0.5], [0.5, "B3", 0.25], [0.75, "D4", 0.25], [1, "E4", 0.25], [1.25, "A4", 0.25], [1.5, "B4", 0.25],
+          [1.75, "A4", 0.25], [2, "E4", 1.5], [4, "E3", 0.5], [4.5, "B3", 0.25], [4.75, "D4", 0.25], [5, "E4", 0.25],
+          [5.25, "A4", 0.25], [5.5, "B4", 0.25], [5.75, "D5", 0.25], [6, "E5", 1.5], [8, "D5", 0.25], [8.1667, "E5", 1.75],
+          [10, "G5", 0.75], [10.6667, "E5", 0.25], [10.8333, "D5", 0.25], [11, "B4", 0.5], [11.5, "A4", 0.5], [12, "E4", 3],
+          [15, "D5", 0.25], [15.25, "E5", 0.25], [15.5, "G5", 0.25], [15.75, "A5", 0.25], [16, "B5", 1.75], [17.75, "A5", 0.25],
+          [18, "B5", 3], [21, "E5", 0.5], [21.5, "D5", 0.25], [21.6667, "E5", 0.25], [21.8333, "D5", 0.25], [22, "B4", 1.75],
+          [23.75, "A4", 0.25], [24, "B4", 2], [27, "E4", 0.5], [27.5, "E5", 0.5], [28, "E5", 3], [31, "G5", 0.5],
+          [31.5, "E5", 0.25], [31.75, "D5", 0.25], [32, "E5", 3.5], [36, "F4", 4], [40, "E4", 4],
+        ],
+        bass: ["E3", "E3", "A3", "A3", "E3", "E3", "E3", "E3", "A3", "D3", "A3"],
+      },
     };
     SONGS.daruma = { ...SONGS.lobby, bpm: 150, drums: "drive" };
     // 拍の位置 → 鳴らす音 の表を作っておく
     for (const song of Object.values(SONGS)) {
+      if (song.seq) continue; // 拍の位置を直接書いた曲はそのまま使う
       song.notes = new Map();
       let pos = 0;
       for (const [note, len] of song.melody) {
@@ -128,11 +246,11 @@ window.NENGA = (() => {
     let scheduledUntil = 0; // 何拍目まで予約したか（0.5 拍刻み）
     let wanted = null; // いま流したい曲の名前
 
-    function koto(freq, t, vol) {
+    function koto(freq, t, vol, decay = 1.4) {
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
       g.connect(bgmGain);
       [[1, "triangle", 1], [2, "sine", 0.35], [3, "sine", 0.12]].forEach(([mul, type, v]) => {
         const o = ctx.createOscillator();
@@ -143,7 +261,7 @@ window.NENGA = (() => {
         og.gain.value = v;
         o.connect(og).connect(g);
         o.start(t);
-        o.stop(t + 1.5);
+        o.stop(t + decay + 0.1);
       });
     }
 
@@ -163,15 +281,16 @@ window.NENGA = (() => {
     function schedule() {
       const beatSec = 60 / song.bpm;
       const ahead = ctx.currentTime + 0.4;
+      if (song.seq) return scheduleSeq(beatSec, ahead);
       while (loopStart + scheduledUntil * beatSec < ahead) {
         const inLoop = scheduledUntil % song.loopBeats;
         const t = loopStart + scheduledUntil * beatSec;
         const note = song.notes.get(inLoop);
-        if (note) koto(N[note], t, 0.09);
+        if (note) koto(freq(note), t, 0.09);
         if (song.drums === "drive" && inLoop % 1 === 0.5) taiko(t, 0.04); // 裏拍も細かく
         if (Number.isInteger(inLoop)) {
           const bar = Math.floor(inLoop / 4);
-          if (inLoop % 2 === 0) koto(N[song.bass[bar % song.bass.length]], t, 0.06);
+          if (inLoop % 2 === 0) koto(freq(song.bass[bar % song.bass.length]), t, 0.06);
           if (song.drums === "drive") {
             taiko(t, inLoop % 4 === 0 ? 0.16 : 0.08); // 毎拍ドン
           } else {
@@ -183,6 +302,28 @@ window.NENGA = (() => {
       }
     }
 
+    // 拍の位置を直接書いた曲（song.seq）用。伴奏は 1 小節ごとの低音を 1 拍目に長めに鳴らす
+    let seqIdx = 0;
+    let seqLoop = 0;
+    let bassBar = 0;
+    function scheduleSeq(beatSec, ahead) {
+      const loopSec = song.loopBeats * beatSec;
+      for (;;) {
+        const [pos, note, len] = song.seq[seqIdx];
+        const t = loopStart + seqLoop * loopSec + pos * beatSec;
+        if (t >= ahead) break;
+        koto(freq(note), t, 0.09, Math.max(1.4, len * beatSec * 1.2));
+        if (++seqIdx >= song.seq.length) { seqIdx = 0; seqLoop++; }
+      }
+      const bars = song.loopBeats / 4;
+      for (;;) {
+        const t = loopStart + bassBar * 4 * beatSec;
+        if (t >= ahead) break;
+        koto(freq(song.bass[bassBar % bars]), t, 0.05, 4 * beatSec);
+        bassBar++;
+      }
+    }
+
     function bgmStart() {
       if (!enabled || !ctx || bgmTimer || !wanted) return;
       song = SONGS[wanted];
@@ -191,6 +332,9 @@ window.NENGA = (() => {
       bgmGain.connect(ctx.destination);
       loopStart = ctx.currentTime + 0.15;
       scheduledUntil = 0;
+      seqIdx = 0;
+      seqLoop = 0;
+      bassBar = 0;
       schedule();
       bgmTimer = setInterval(schedule, 100);
     }
@@ -269,6 +413,34 @@ window.NENGA = (() => {
       miss: () => tone(170, 0.3, "sawtooth", 0.08),
       boom: () => { tone(110, 0.4, "sawtooth", 0.15); tone(55, 0.5, "square", 0.1, 0.05); },
       clear: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, "triangle", 0.1, i * 0.11)),
+      // 大大吉の演出用
+      dodon: () => { tone(90, 0.35, "sine", 0.35); tone(60, 0.5, "sine", 0.35, 0.18); noise(0.15, 0.08); },
+      kyuin: () => { sweep(300, 2400, 0.32, "square", 0.05); sweep(450, 3200, 0.32, "sawtooth", 0.03, 0.04); },
+      jan: () => { [523, 659, 784, 1047].forEach((f) => tone(f, 0.45, "sawtooth", 0.035)); noise(0.2, 0.1); },
+      gekiatsu: () => {
+        [392, 494, 587, 784].forEach((f) => tone(f, 0.6, "sawtooth", 0.04));
+        tone(98, 0.6, "square", 0.12); noise(0.3, 0.12);
+      },
+      kakutei: () => {
+        [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093].forEach((f, i) => tone(f, 0.12, "square", 0.04, i * 0.045));
+        [1047, 1319, 1568, 2093].forEach((f) => tone(f, 1.2, "triangle", 0.06, 0.5));
+      },
+      // しゅ～～ん：ゆっくり下がってしぼむ音
+      shuun: () => { sweep(1300, 70, 1.3, "triangle", 0.09); sweep(1320, 72, 1.3, "sine", 0.06, 0.02); },
+      pushuu: () => { tone(220, 0.08, "square", 0.05); hiss(1.2, 0.35, 5000, 250, 0.04); },
+      // 超大吉の昇格演出用
+      glitch: () => { for (let k = 0; k < 6; k++) { tone(200 + Math.random() * 1800, 0.05, "square", 0.04, k * 0.07); } noise(0.4, 0.1); },
+      // ゴゴゴ…と上がっていく溜めの音（1.3秒）
+      tame: () => { sweep(55, 220, 1.3, "sawtooth", 0.07); sweep(110, 660, 1.3, "square", 0.025); noise(1.3, 0.03); },
+      zuga: () => { tone(60, 0.7, "sawtooth", 0.2); tone(45, 0.9, "square", 0.12, 0.05); noise(0.4, 0.2); sweep(2400, 600, 0.3, "square", 0.04); },
+      superfanfare: () => {
+        [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.25, "square", 0.05, i * 0.1));
+        [1047, 1319, 1568, 2093].forEach((f) => tone(f, 1.6, "triangle", 0.07, 0.85));
+        [2093, 2637, 3136].forEach((f, i) => tone(f, 0.4, "sine", 0.05, 0.85 + i * 0.12));
+      },
+      // ぷちゅん：テレビが消える音
+      puchun: () => { sweep(2600, 300, 0.12, "square", 0.05); noise(0.05, 0.08, 0.1); },
+      kira: () => { tone(2637, 0.15, "triangle", 0.06); tone(3520, 0.3, "sine", 0.05, 0.06); },
       fanfare: () =>
         [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, "triangle", 0.1, i * 0.14)),
     };
@@ -276,6 +448,7 @@ window.NENGA = (() => {
     return {
       unlock,
       play: (name) => presets[name] && presets[name](),
+      duck: (sec) => ctx && duck(sec),
       loadVoices,
       voice,
       get enabled() { return enabled; },
@@ -296,6 +469,12 @@ window.NENGA = (() => {
   };
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  // 要素の上端から画面の下端までの高さ（ブラウザのツールバーを除いた、実際に見えている高さで測る）
+  const spaceBelow = (el) => {
+    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    return vh - el.getBoundingClientRect().top;
+  };
 
   // クラッカーで一緒に舞う顔
   const flyingFace = new Image();
@@ -418,6 +597,7 @@ window.NENGA = (() => {
     sound,
     vibrate,
     clamp,
+    spaceBelow,
     cracker,
   };
 })();
