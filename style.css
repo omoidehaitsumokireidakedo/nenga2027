@@ -1079,6 +1079,10 @@ h1 { margin: 8px 0; font-size: 2rem; line-height: 1.25; }
   user-select: all; -webkit-user-select: all; word-break: break-all;
 }
 .prize-copy { padding: 6px 10px; font-size: .85rem; background: var(--red); color: #fff; border: none; }
+/* 受け取り URL のとき：大きいボタン、その下に URL（小さく）とコピー */
+.prize-row.url { flex-wrap: wrap; }
+.prize-row.url .prize-open { flex: 1 0 100%; display: block; text-align: center; text-decoration: none; }
+.prize-row.url code { flex: 1 1 0; min-width: 0; font-size: .7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- 大大吉のパチンコ風演出 ---------- */
 .pk {

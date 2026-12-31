@@ -128,6 +128,11 @@ NENGA.register({
     cv.addEventListener("pointercancel", release);
     cv.addEventListener("pointerleave", release);
     cv.addEventListener("contextmenu", (e) => e.preventDefault());
+    // iPhone の Safari は CSS の touch-action だけだと、すばやい2回タップで拡大してしまうことがある。
+    // タッチの既定動作（拡大・スクロール・長押しメニュー）を止める。pointer イベントはそのまま届く
+    const noZoom = (e) => e.preventDefault();
+    wrap.addEventListener("touchstart", noZoom, { passive: false });
+    wrap.addEventListener("touchend", noZoom, { passive: false });
 
     // ---------- 出現 ----------
     const level = () => clamp(elapsed / RAMP_SEC + got * 0.2, 0, 1); // 0 → 1 で難しくなる

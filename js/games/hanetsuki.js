@@ -456,10 +456,13 @@
       });
       court.addEventListener("pointermove", movePaddle);
 
-      // 試合開始：早坂のサーブから
+      // 試合開始：最初のサーブだけプレイヤーから（ルールを読む時間をつくるため、タップするまで待つ）
+      state = "serveWait";
       msg.textContent = "勝負だ！";
       later(() => say("start", 1000), 300);
-      later(oppServe, 1500);
+      later(() => {
+        if (state === "serveWait") msg.textContent = "タップでサーブ！";
+      }, 1500);
 
       return () => {
         cancelAnimationFrame(raf);
