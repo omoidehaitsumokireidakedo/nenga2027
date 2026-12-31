@@ -565,7 +565,8 @@
       if (!overlay.classList.contains("show")) return;
       if (res.hit) {
         const codes = savedCodes();
-        if (!codes.some((c) => c.code === res.code)) storage.set(PRIZE_KEY, [...codes, { code: res.code, rank: res.rank }]);
+        // 同じ当たりを二重に保存しないように。等級も見る（テストで両方のシートに同じ URL を入れても両方残るように）
+        if (!codes.some((c) => c.code === res.code && c.rank === res.rank)) storage.set(PRIZE_KEY, [...codes, { code: res.code, rank: res.rank }]);
         renderPrizeBox();
         stage.innerHTML = "";
         const isSuper = res.rank === "super";
