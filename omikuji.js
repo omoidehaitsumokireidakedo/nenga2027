@@ -11,12 +11,12 @@
   const FORTUNES = [
     {
       name: "大吉", weight: 30, photo: "clear",
-      items: [["願望", "叶う。早坂も応援してる"], ["恋愛", "追い風。今年は攻めろ"], ["金運", "お年玉がザクザク"], ["健康", "ばんそうこう要らず"]],
+      items: [["願望", "叶う。早坂も応援してる"], ["恋愛", "追い風。今年は攻めろ"], ["金運", "ありすぎて困る"], ["健康", "寝たら全部治る"]],
       word: "最高の一年になるぞ！",
     },
     {
       name: "中吉", weight: 25, photo: "hane_win",
-      items: [["願望", "努力すれば叶う"], ["恋愛", "焦らずじっくり"], ["金運", "まずまず。使いすぎ注意"], ["健康", "よく寝ればよし"]],
+      items: [["願望", "努力すれば叶う"], ["恋愛", "焦らずじっくり"], ["金運", "まずまず。使いすぎ注意"], ["健康", "3 食しっかり食べるとよし"]],
       word: "俺に勝てたなら大丈夫！",
     },
     {
@@ -36,7 +36,7 @@
     },
     {
       name: "凶", weight: 5, photo: "fail",
-      items: [["願望", "今は準備のとき"], ["恋愛", "一回休み"], ["金運", "財布のひもを締めよ"], ["健康", "羽根つきで墨に注意"]],
+      items: [["願望", "今は準備のとき"], ["恋愛", "一回休み"], ["金運", "財布のひもを締めよ"], ["健康", "野菜も食べよう"]],
       word: "あとは上がるだけ！ドンマイ！",
     },
   ];
@@ -152,7 +152,7 @@
   function savedCodes() {
     return storage.get(PRIZE_KEY, []).map((c) => (typeof c === "string" ? { code: c, rank: "grand" } : c));
   }
-  const RANK_LABEL = { super: "超大吉（5000円）", grand: "大大吉" };
+  const RANK_LABEL = { super: "超大吉（5000円）", grand: "大大吉（777円）" };
 
   // 年賀状の画面に、これまで当たったコードを出す
   function renderPrizeBox() {
@@ -162,7 +162,7 @@
     if (!codes.length) return;
     const h = document.createElement("p");
     h.className = "prize-head";
-    h.textContent = "🎁 当たったギフトコード";
+    h.textContent = "🎁 当たったお年玉";
     prizeBox.append(h);
     codes.forEach((c) => {
       const label = document.createElement("p");
@@ -172,15 +172,27 @@
     });
   }
 
-  // コード（文字はサーバーから来るので textContent で入れる）とコピーボタン
+  // ギフトの受け取り URL か。https で始まるものだけリンクにする（javascript: などは通さない）
+  function giftUrl(code) {
+    try {
+      const u = new URL(code);
+      return u.protocol === "https:" ? u.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // 当たりの中身（文字はサーバーから来るので textContent / href で入れる）
+  // URL なら「受け取る」ボタンで開き、URL のコピーもできる。URL でなければ今までどおりコード＋コピー
   function codeRow(code) {
+    const url = giftUrl(code);
     const row = document.createElement("div");
-    row.className = "prize-row";
+    row.className = "prize-row" + (url ? " url" : "");
     const c = document.createElement("code");
     c.textContent = code;
     const b = document.createElement("button");
     b.className = "btn prize-copy";
-    b.textContent = "コピー";
+    b.textContent = url ? "URL をコピー" : "コピー";
     b.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(code);
@@ -193,7 +205,17 @@
         getSelection().addRange(r);
       }
     });
-    row.append(c, b);
+    if (url) {
+      const a = document.createElement("a");
+      a.className = "btn primary prize-open";
+      a.href = url;
+      a.target = "_blank"; // おみくじの画面は残したまま、別のタブで開く
+      a.rel = "noopener noreferrer";
+      a.textContent = "🎁 お年玉を受け取る";
+      row.append(a, c, b);
+    } else {
+      row.append(c, b);
+    }
     return row;
   }
 
@@ -472,9 +494,9 @@
         <p class="omk-title">早坂おみくじ</p>
         <p class="omk-result omk-grand">${sup ? "超大吉" : "大大吉"}</p>
         <img class="omk-photo" src="${HERO}clear.png" alt="">
-        <p class="grand-text">おめでとう！！<br>早坂からのお年玉<br><b>Amazon ギフトカード${sup ? " 5000円分" : ""}</b>が当たったよ</p>
+        <p class="grand-text">おめでとう！！<br>早坂からのお年玉<br><b>Amazon ギフトカード${sup ? " 5000円分" : " 777円分"}</b>が当たったよ</p>
         <div id="grandCode"></div>
-        <p class="grand-note">コードは年賀状の画面にも残ります</p>
+        <p class="grand-note">${giftUrl(code) ? "受け取りリンク" : "コード"}は年賀状の画面にも残ります</p>
         <div class="controls">
           <button class="btn primary" id="omikujiAgain">もう一回引く</button>
           <button class="btn ghost" id="omikujiClose">とじる</button>
@@ -543,7 +565,8 @@
       if (!overlay.classList.contains("show")) return;
       if (res.hit) {
         const codes = savedCodes();
-        if (!codes.some((c) => c.code === res.code)) storage.set(PRIZE_KEY, [...codes, { code: res.code, rank: res.rank }]);
+        // 同じ当たりを二重に保存しないように。等級も見る（テストで両方のシートに同じ URL を入れても両方残るように）
+        if (!codes.some((c) => c.code === res.code && c.rank === res.rank)) storage.set(PRIZE_KEY, [...codes, { code: res.code, rank: res.rank }]);
         renderPrizeBox();
         stage.innerHTML = "";
         const isSuper = res.rank === "super";
