@@ -111,23 +111,33 @@
     prizeLeft.innerHTML = `<span class="super">超大吉 残り <b>${sup}</b> 本</span><span>大大吉 残り <b>${grand}</b> 本</span>`;
     prizeLeft.hidden = false;
   }
+  // ついでに、この端末が当てた当たりもサーバーから受け取り直す
+  // （当たったのに電波が悪くて返事が届かず、画面に出せなかったときの救済）
   async function fetchLeft() {
     if (!GAS_URL) return;
     try {
-      const res = await fetch(`${GAS_URL}?action=stats&t=${Date.now()}`);
+      const res = await fetch(`${GAS_URL}?action=stats&did=${encodeURIComponent(deviceId())}&t=${Date.now()}`);
       const data = await res.json();
       if (data && data.left) showLeft(data.left);
+      if (data && Array.isArray(data.mine)) {
+        let added = false;
+        for (const m of data.mine) {
+          if (!m || typeof m.code !== "string") continue;
+          if (addPrize(m.code, m.rank === "super" ? "super" : "grand")) added = true;
+        }
+        if (added) renderPrizeBox();
+      }
     } catch {
       // 取れなければ何も出さない
     }
   }
 
   // Apps Script に「引いた」と伝えて、大大吉なら { hit: true, code } が返る。
-  // 失敗や時間切れ（4秒）のときは はずれ 扱いにする
+  // 失敗や時間切れ（15秒）のときは はずれ 扱いにする。返事が来るまで箱は振り続ける
   async function askServer() {
     if (!GAS_URL) return { hit: false };
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
       const res = await fetch(`${GAS_URL}?action=draw&t=${Date.now()}&${deviceParams()}`, { signal: ctrl.signal });
       const data = await res.json();
@@ -151,6 +161,13 @@
   // 当たったコードの一覧 [{ code, rank }]。前の形式（文字列だけ）は大大吉として読む
   function savedCodes() {
     return storage.get(PRIZE_KEY, []).map((c) => (typeof c === "string" ? { code: c, rank: "grand" } : c));
+  }
+  // 当たりを端末に保存する。保存したら true（同じ当たりは二重に保存しない。等級も見る）
+  function addPrize(code, rank) {
+    const codes = savedCodes();
+    if (codes.some((c) => c.code === code && c.rank === rank)) return false;
+    storage.set(PRIZE_KEY, [...codes, { code, rank }]);
+    return true;
   }
   const RANK_LABEL = { super: "超大吉（5000円）", grand: "大大吉（777円）" };
 
@@ -558,16 +575,19 @@
     NENGA.vibrate([30, 60, 30, 60, 30]);
     const i = draw();
     const server = askServer();
-    const minWait = new Promise((r) => setTimeout(r, 2100));
-    setTimeout(() => stage.querySelector(".omk-box")?.classList.add("out"), 1300);
-    // アニメーション（2.1秒）とサーバーの返事の両方を待ってから結果を出す
-    Promise.all([server, minWait]).then(([res]) => {
+    const minShake = new Promise((r) => setTimeout(r, 1300));
+    // 最低1.3秒振って、サーバーの返事が来たら箱を逆さにする（返事が遅いときは振り続ける）→ 0.8秒後に結果
+    Promise.all([server, minShake])
+      .then(([res]) => {
+        const box = stage.querySelector(".omk-box");
+        if (box) box.classList.add("out");
+        return new Promise((r) => setTimeout(() => r(res), 800));
+      })
+      .then((res) => {
+      // 画面を閉じていても、当たりは先に保存しておく
+      if (res.hit && addPrize(res.code, res.rank)) renderPrizeBox();
       if (!overlay.classList.contains("show")) return;
       if (res.hit) {
-        const codes = savedCodes();
-        // 同じ当たりを二重に保存しないように。等級も見る（テストで両方のシートに同じ URL を入れても両方残るように）
-        if (!codes.some((c) => c.code === res.code && c.rank === res.rank)) storage.set(PRIZE_KEY, [...codes, { code: res.code, rank: res.rank }]);
-        renderPrizeBox();
         stage.innerHTML = "";
         const isSuper = res.rank === "super";
         pachinko(res.pattern, 2, res.promo).then(() => showGrand(res.code, res.rank));
